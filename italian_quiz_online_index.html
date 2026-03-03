@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>تمارين الإيطالية - تقييم</title>
+  <style>
+    :root{--bg:#0b1220;--card:#111a2e;--muted:#a7b6d6;--text:#eef3ff;--accent:#4aa3ff;--good:#35d07f;--bad:#ff5a6a;}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;background:linear-gradient(180deg,#070b14,var(--bg));color:var(--text)}
+    .wrap{max-width:900px;margin:0 auto;padding:16px}
+    .card{background:rgba(17,26,46,.92);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+    h1{font-size:22px;margin:0 0 8px}
+    h2{font-size:18px;margin:0 0 8px}
+    p{color:var(--muted);margin:6px 0;line-height:1.7}
+    .row{display:flex;gap:10px;flex-wrap:wrap}
+    .row>*{flex:1}
+    input,select,textarea{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.25);color:var(--text);outline:none}
+    button{padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(74,163,255,.14);color:var(--text);cursor:pointer}
+    button.primary{background:rgba(74,163,255,.28);border-color:rgba(74,163,255,.45)}
+    button:disabled{opacity:.5;cursor:not-allowed}
+    .hr{height:1px;background:rgba(255,255,255,.08);margin:14px 0}
+    .q{margin-top:12px;padding:12px;border-radius:14px;border:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.18)}
+    .qhead{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+    .badge{font-size:12px;color:var(--muted)}
+    .opts{margin-top:10px;display:grid;gap:8px}
+    label.opt{display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.10);background:rgba(255,255,255,.04);cursor:pointer}
+    label.opt:hover{border-color:rgba(74,163,255,.35)}
+    .footer{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+    .good{color:var(--good)} .bad{color:var(--bad)}
+    .hidden{display:none}
+    .tiny{font-size:12px;color:var(--muted)}
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card" id="startCard">
+    <h1 id="title"></h1>
+    <p id="desc"></p>
+    <div class="hr"></div>
+    <div class="row">
+      <div>
+        <div class="tiny">اسم التلميذ</div>
+        <input id="name" placeholder="مثال: أحمد"/>
+      </div>
+      <div>
+        <div class="tiny">القسم/المجموعة</div>
+        <input id="group" placeholder="مثال: A1-1"/>
+      </div>
+    </div>
+    <div class="footer">
+      <div class="badge" id="meta"></div>
+      <button class="primary" id="startBtn">ابدأ</button>
+    </div>
+    <p class="tiny">بعد النهاية تطلع لك النقطة /20 + تصحيح الأخطاء.</p>
+  </div>
+
+  <div class="card hidden" id="quizCard">
+    <div class="qhead">
+      <div>
+        <h2 id="prog"></h2>
+        <div class="badge" id="progMeta"></div>
+      </div>
+      <div class="badge mono" id="timer"></div>
+    </div>
+    <div class="q" id="box"></div>
+    <div class="footer">
+      <button id="prev">السابق</button>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button id="save">حفظ</button>
+        <button class="primary" id="next">التالي</button>
+      </div>
+    </div>
+    <p class="tiny">ينجم يحفظ تلقائي (مفعّل).</p>
+  </div>
+
+  <div class="card hidden" id="resultCard">
+    <h1>النتيجة</h1>
+    <p id="summary"></p>
+    <div class="hr"></div>
+    <div id="review"></div>
+    <div class="footer">
+      <button id="restart">اختبار جديد</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/** ========= إعداد الاختبار ========= */
+const QUIZ = {
+  title: "تقييم الإيطالية A1 - Passato Prossimo + Preposizioni",
+  description: "اختر الإجابة الصحيحة. (النتيجة على 20 + تصحيح).",
+  timeLimitSeconds: 0,      // 0 = بلا توقيت (تنجم تخليه 900 مثلا = 15 دقيقة)
+  autosave: true,
+  shuffleQuestions: true,
+  showCorrectInReview: true,
+
+  // مجموع النقاط لازم يطلع 20
+  questions: [
+    // ===== Passato prossimo (avere/essere + participio) =====
+    {id:"pp1", type:"mcq", points:2, prompt:"(Io ___ una pizza.) اختر الجملة الصحيحة في الماضي القريب.", options:["ho mangiato","sono mangiato","hai mangiato","mangio"], answer:"ho mangiato", explanation:"mangiare مع avere: ho mangiato."},
+    {id:"pp2", type:"mcq", points:2, prompt:"(Lei ___ a Roma ieri.)", options:["è andata","ha andato","è andato","ha andata"], answer:"è andata", explanation:"andare مع essere + توافق: lei è andata."},
+    {id:"pp3", type:"mcq", points:2, prompt:"(Noi ___ le chiavi.)", options:["abbiamo trovato","siamo trovati","avete trovato","hanno trovato"], answer:"abbiamo trovato", explanation:"trovare مع avere: abbiamo trovato."},
+    {id:"pp4", type:"mcq", points:2, prompt:"(Loro ___ presto.)", options:["sono usciti","hanno usciti","sono uscite","ha uscito"], answer:"sono usciti", explanation:"uscire مع essere: sono usciti (maschile plur.)."},
+    {id:"pp5", type:"mcq", points:2, prompt:"(Tu ___ un messaggio.) فعل 'scrivere' في passato prossimo مع tu.", options:["hai scritto","sei scritto","hai scrivuto","sei scritto"], answer:"hai scritto", explanation:"scrivere غير منتظم: scritto. avere: hai scritto."},
+    {id:"pp6", type:"mcq", points:2, prompt:"(Io ___ a casa.) فعل 'venire' في passato prossimo مع io.", options:["sono venuto","ho venuto","sono venuta","ho venuta"], answer:"sono venuto", explanation:"venire مع essere: io sono venuto/venuta حسب الجنس."},
+    {id:"pp7", type:"mcq", points:2, prompt:"(Maria ___ il film.) فعل 'vedere' في passato prossimo.", options:["ha visto","è visto","ha veduto","è veduta"], answer:"ha visto", explanation:"vedere: visto (غير منتظم) + avere."},
+    {id:"pp8", type:"short", points:2, prompt:"اكتب 'fare' في passato prossimo مع (noi).", answer:"abbiamo fatto", explanation:"fare: fatto. noi abbiamo fatto."},
+
+    // ===== Preposizioni: SU / PER / TRA-FRA + A/IN + DA/IN/CON =====
+    {id:"pr1", type:"mcq", points:1, prompt:"اختر الصحيح: (Faccio una ricerca ___ Dante.)", options:["su","per","tra","da"], answer:"su", explanation:"SU للموضوع/الموضوع: ricerca su Dante."},
+    {id:"pr2", type:"mcq", points:1, prompt:"اختر الصحيح: (Marta parte ___ Roma.)", options:["per","a","in","su"], answer:"per", explanation:"PER للوجهة: partire per Roma."},
+    {id:"pr3", type:"mcq", points:1, prompt:"اختر الصحيح: (Finisco tutto ___ domani.)", options:["per","tra","a","da"], answer:"per", explanation:"PER = قبل متى/متى ننهي: per domani."},
+    {id:"pr4", type:"mcq", points:1, prompt:"اختر الصحيح: (La lezione finisce ___ quindici minuti.)", options:["fra","su","da","in"], answer:"fra", explanation:"TRA/FRA للوقت المتبقي: fra quindici minuti."},
+    {id:"pr5", type:"mcq", points:1, prompt:"A أو IN؟ (Vivo ___ Italia.)", options:["a","in"], answer:"in", explanation:"IN مع الدول/القارات/الجهات: in Italia."},
+    {id:"pr6", type:"mcq", points:1, prompt:"A أو IN؟ (Vado ___ Roma.)", options:["a","in"], answer:"a", explanation:"A مع المدن/الجزر: a Roma."},
+    {id:"pr7", type:"mcq", points:1, prompt:"اختر الصحيح: (Vengo ___ Napoli.)", options:["da","a","in","su"], answer:"da", explanation:"DA = provenance: vengo da Napoli."},
+    {id:"pr8", type:"mcq", points:1, prompt:"اختر الصحيح: (Vengo a scuola ___ bicicletta.)", options:["in","a","da","su"], answer:"in", explanation:"IN مع وسائل النقل: in bicicletta."},
+  ]
+};
+
+/** ========= محرك الاختبار ========= */
+const el = (id)=>document.getElementById(id);
+
+function esc(s){return (s??"").toString()
+  .replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")
+  .replaceAll('"',"&quot;").replaceAll("'","&#039;");}
+
+function norm(s){return (s??"").toString().trim().toLowerCase().replace(/\s+/g," ");}
+
+let state = { idx:0, order:[], answers:{}, remaining:QUIZ.timeLimitSeconds, name:"", group:"" };
+let timerInt=null;
+
+function totalPoints(){
+  return QUIZ.questions.reduce((a,q)=>a+(q.points??1),0);
+}
+function buildOrder(){
+  state.order = QUIZ.questions.map((_,i)=>i);
+  if(QUIZ.shuffleQuestions){
+    for(let i=state.order.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [state.order[i],state.order[j]]=[state.order[j],state.order[i]];
+    }
+  }
+}
+function currentQ(){
+  return QUIZ.questions[state.order[state.idx]];
+}
+function renderStart(){
+  el("title").textContent = QUIZ.title;
+  el("desc").textContent = QUIZ.description;
+  el("meta").textContent = `عدد الأسئلة: ${QUIZ.questions.length} • مجموع النقاط: ${totalPoints()} / 20`;
+  if(totalPoints() !== 20){
+    el("meta").textContent += " ⚠️ (لازم المجموع = 20. حاليا: " + totalPoints() + ")";
+  }
+}
+function start(){
+  state.name = el("name").value.trim();
+  state.group = el("group").value.trim();
+  state.answers = {};
+  state.idx = 0;
+  state.remaining = QUIZ.timeLimitSeconds;
+  buildOrder();
+
+  el("startCard").classList.add("hidden");
+  el("quizCard").classList.remove("hidden");
+  renderQ();
+  if(QUIZ.timeLimitSeconds>0) startTimer();
+}
+function startTimer(){
+  el("timer").textContent = fmt(state.remaining);
+  timerInt = setInterval(()=>{
+    state.remaining--;
+    el("timer").textContent = fmt(state.remaining);
+    if(state.remaining<=0){ stopTimer(); finish(); }
+  },1000);
+}
+function stopTimer(){ if(timerInt) clearInterval(timerInt); timerInt=null; el("timer").textContent=""; }
+function fmt(s){const m=Math.floor(s/60),r=s%60; return String(m).padStart(2,"0")+":"+String(r).padStart(2,"0");}
+
+function save(){
+  const q = currentQ();
+  const box = el("box");
+  if(q.type==="mcq" || q.type==="tf"){
+    const picked = box.querySelector('input[type="radio"]:checked');
+    if(picked){
+      state.answers[q.id] = (q.type==="tf") ? (picked.value==="true") : picked.value;
+    }
+  }else if(q.type==="short"){
+    const ta = el("short");
+    if(ta) state.answers[q.id] = ta.value;
+  }
+}
+function renderQ(){
+  const q = currentQ();
+  el("prog").textContent = `السؤال ${state.idx+1} / ${QUIZ.questions.length}`;
+  el("progMeta").textContent = `النقاط: ${q.points??1}`;
+
+  const saved = state.answers[q.id];
+  let html = `<div class="badge">#${esc(q.id)}</div><div style="margin-top:6px">${esc(q.prompt)}</div>`;
+
+  if(q.type==="mcq"){
+    html += `<div class="opts">` + q.options.map(opt=>{
+      const checked = saved===opt ? "checked" : "";
+      return `<label class="opt"><input type="radio" name="x" value="${esc(opt)}" ${checked}/> <span>${esc(opt)}</span></label>`;
+    }).join("") + `</div>`;
+  }else if(q.type==="tf"){
+    const t = saved===true ? "checked" : "";
+    const f = saved===false ? "checked" : "";
+    html += `<div class="opts">
+      <label class="opt"><input type="radio" name="x" value="true" ${t}/> <span>صح</span></label>
+      <label class="opt"><input type="radio" name="x" value="false" ${f}/> <span>غلط</span></label>
+    </div>`;
+  }else{
+    html += `<div style="margin-top:10px">
+      <textarea id="short" rows="3" placeholder="اكتب إجابتك هنا...">${saved?esc(saved):""}</textarea>
+    </div>`;
+  }
+
+  el("box").innerHTML = html;
+  el("prev").disabled = state.idx===0;
+  el("next").textContent = (state.idx===QUIZ.questions.length-1) ? "إنهاء" : "التالي";
+
+  if(QUIZ.autosave){
+    el("box").onchange = save;
+    const ta = el("short");
+    if(ta) ta.oninput = save;
+  }
+}
+function next(){
+  if(!QUIZ.autosave) save();
+  if(state.idx === QUIZ.questions.length-1){ finish(); return; }
+  state.idx++; renderQ();
+}
+function prev(){
+  if(!QUIZ.autosave) save();
+  state.idx--; renderQ();
+}
+function score(){
+  let got=0, max=0;
+  for(const q of QUIZ.questions){
+    max += (q.points??1);
+    const user = state.answers[q.id];
+    let ok=false;
+    if(q.type==="mcq") ok = (user===q.answer);
+    if(q.type==="tf") ok = (typeof user==="boolean" && user===q.answer);
+    if(q.type==="short") ok = (norm(user)===norm(q.answer));
+    if(ok) got += (q.points??1);
+  }
+  return {got,max};
+}
+function finish(){
+  stopTimer();
+  el("quizCard").classList.add("hidden");
+  el("resultCard").classList.remove("hidden");
+
+  const {got,max} = score();
+  const name = state.name || "بدون اسم";
+  const grp = state.group ? ` (${state.group})` : "";
+  el("summary").innerHTML = `👤 <b>${esc(name)}</b>${esc(grp)} — نتيجتك: <span class="${got>=10?'good':'bad'}"><b>${got}</b> / ${max}</span>`;
+
+  renderReview();
+}
+function renderReview(){
+  const r = el("review");
+  r.innerHTML = "";
+  for(const q of QUIZ.questions){
+    const user = state.answers[q.id];
+    const pts = q.points??1;
+
+    let ok=false;
+    if(q.type==="mcq") ok = (user===q.answer);
+    if(q.type==="tf") ok = (typeof user==="boolean" && user===q.answer);
+    if(q.type==="short") ok = (norm(user)===norm(q.answer));
+
+    const userTxt = (user===undefined || user===null || user==="") ? "—" : (typeof user==="boolean" ? (user?"صح":"غلط") : user);
+    const corrTxt = (typeof q.answer==="boolean") ? (q.answer?"صح":"غلط") : q.answer;
+
+    const div = document.createElement("div");
+    div.className = "q";
+    div.innerHTML = `
+      <div class="qhead">
+        <div><b>#${esc(q.id)}</b> — ${esc(q.prompt)}</div>
+        <div class="badge ${ok?'good':'bad'}">${ok?`+${pts}`:`0`} / ${pts}</div>
+      </div>
+      <div class="tiny" style="margin-top:8px">إجابتك: <b>${esc(userTxt)}</b></div>
+      ${QUIZ.showCorrectInReview ? `<div class="tiny">الصحيح: <b>${esc(corrTxt)}</b></div>` : ``}
+      ${q.explanation ? `<div class="tiny" style="margin-top:6px">💡 ${esc(q.explanation)}</div>` : ``}
+    `;
+    r.appendChild(div);
+  }
+}
+function restart(){
+  el("resultCard").classList.add("hidden");
+  el("startCard").classList.remove("hidden");
+  el("name").value=""; el("group").value="";
+}
+
+el("startBtn").onclick = start;
+el("next").onclick = next;
+el("prev").onclick = prev;
+el("save").onclick = save;
+el("restart").onclick = restart;
+
+renderStart();
+</script>
+</body>
+</html>
